@@ -112,9 +112,9 @@ class ASFNotificationsFeature(ASFYamlFeature, name="notifications", priority=0):
             mapped_override = mappings.ML_OVERRIDES.get(self.repository.name)
             if mapped_override and value == mapped_override:
                 pass
-            elif not value.endswith(f"@{self.repository.hostname}.apache.org"):
+            elif not value.endswith(f"@{self.repository.mail_hostname}"):
                 raise Exception(
-                    f"[ERROR] Target for notifications::{key} is set to {value}, but must be a valid @{self.repository.hostname}.apache.org mailing list!"
+                    f"[ERROR] Target for notifications::{key} is set to {value}, but must be a valid @{self.repository.mail_hostname} mailing list!"
                 )
 
             # All is well??
@@ -192,7 +192,7 @@ ASF Infra.
 """
         asfpy.messaging.mail(
             sender="GitBox <gitbox@apache.org>",
-            recipients=[f"private@{self.repository.hostname}.apache.org"],
+            recipients=[f"private@{self.repository.mail_hostname}"],
             subject=f"Notification schemes for {self.repository.name}.git updated",
             message=msg,
         )

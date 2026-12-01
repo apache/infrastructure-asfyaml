@@ -64,7 +64,7 @@ class ASFJekyllFeature(ASFYamlFeature, name="jekyll", env="production", priority
         outputdir = self.yaml.get("outputdir", "output")
 
         # Get notification list - TODO: fix to reuse the old default git recipients
-        pnotify = self.yaml.get("notify", f"commits@{self.repository.hostname}.apache.org")
+        pnotify = self.yaml.get("notify", f"commits@{self.repository.mail_hostname}")
 
         payload = {
             "method": "force",

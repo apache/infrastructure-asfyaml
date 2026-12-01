@@ -542,15 +542,36 @@ By default, web sites are published at `$project.apache.org`, where `$project` i
 
 Some projects, like `openoffice.org`, have special domains and may publish to these by specifying a `hostname` attribute in the publish configuration block, as shown below.
 
-This is also useful when a PMC manages several websites, like `comdev-site` and `comdev-events-site`.
-
 ~~~yaml
 publish:
   whoami:   asf-site
   hostname: www.openoffice.org
 ~~~
 
-**NOTE**: You cannot specify your `$project.apache.org` hostname with this setting. It has to be inferred to prevent abuse. Also, please do not abuse this feature in any other way. (Thanks!)
+**NOTE**: You cannot specify other `*.apache.org` hostnames with this setting, except your `$project.apache.org` hostname and the hostname of your repository (see below). They have to be inferred to prevent abuse. Also, please do not abuse this feature in any other way. (Thanks!)
+
+<h4 id="repohostname">Repositories with their own website</h4>
+
+When a PMC manages several websites, like `comdev-site` and `comdev-events-site`, or when a sub-project has a website of its own, Infrastructure can assign a hostname to a repository, or to all repositories matching a pattern.
+For instance, the `logging-flume` and `logging-flume-*` repositories of the Apache Flume sub-project of Apache Logging Services are assigned `flume.apache.org`, so by default they:
+
+- publish to `https://flume.apache.org/` instead of `https://logging.apache.org/`,
+- stage to `https://flume.staged.apache.org/` (or `https://flume-$profile.staged.apache.org/`) instead of `https://logging.staged.apache.org/`.
+
+Each repository can then publish to its own `subdir`, for instance:
+
+~~~yaml
+staging:
+  profile: ~
+  whoami:  main-site-stg-out
+  subdir:  content/2.x/kafka
+
+publish:
+  whoami:  main-site-pro-out
+  subdir:  content/2.x/kafka
+~~~
+
+Such repositories can still publish to the website of their project, by setting `hostname: logging.apache.org` in the `publish` block.
 
 <h3 id="subdir">Specifying a sub-directory to publish to</h3>
 
