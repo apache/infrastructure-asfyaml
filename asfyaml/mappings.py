@@ -15,6 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
+import fnmatch
 import re
 
 # LDAP to hostname mappings for certain projects.
@@ -38,11 +39,26 @@ ML_OVERRIDES = {
     "privacy-website": "privacy-commits@apache.org",
 }
 
-# Repositories that override hostname for publishing
+# Repositories whose website is not the website of their project (PMC), see `Repository.website_hostname`.
+# Keys are repository names or fnmatch-style patterns, such as `logging-flume-*`.
 WS_HOSTNAME_OVERRIDES = {
     "comdev-events-site": "events.apache.org",
-    "logging-flume-site": "flume.apache.org",
+    # Apache Flume is a Logging Services sub-project, with one repository per module
+    "logging-flume": "flume.apache.org",
+    "logging-flume-*": "flume.apache.org",
     "accumulo-fluo-website": "fluo.apache.org",
     "conferences-cc-website": "communityovercode.apache.org",
     "httpd": "documentation.httpd.apache.org",
 }
+
+
+def ws_hostname_override(repo_name: str) -> str | None:
+    """Returns the website hostname of a repository, if it differs from the hostname of its project.
+
+    An exact match of the repository name takes precedence over a pattern match."""
+    if repo_name in WS_HOSTNAME_OVERRIDES:
+        return WS_HOSTNAME_OVERRIDES[repo_name]
+    for pattern, hostname in WS_HOSTNAME_OVERRIDES.items():
+        if fnmatch.fnmatchcase(repo_name, pattern):
+            return hostname
+    return None

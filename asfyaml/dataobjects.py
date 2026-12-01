@@ -181,7 +181,7 @@ class Repository:
         import dataobjects
         repo = dataobjects.Repository("/x1/repos/asf/tomcat/tomcat9.git")
         assert repo.is_private is False, "This should not be a private repo!"
-        website = f"https://{repo.hostname}.apache.org/"
+        website = f"https://{repo.mail_hostname}/"
 
     """
 
@@ -211,8 +211,23 @@ class Repository:
 
     @property
     def hostname(self):
-        """Returns the hostname for the project. httpd for httpd, but whimsical for whimsy."""
+        """Returns the hostname for the project, without the apache.org suffix. httpd for httpd, but whimsical for whimsy.
+
+        Deprecated: use :attr:`mail_hostname` or :attr:`website_hostname` instead."""
         return mappings.LDAP_TO_HOSTNAME.get(self.project, self.project)
+
+    @property
+    def mail_hostname(self):
+        """Returns the domain of the mailing lists of the project (PMC), which is also the hostname of its main website.
+        httpd.apache.org for httpd, but whimsical.apache.org for whimsy."""
+        return f"{self.hostname}.apache.org"
+
+    @property
+    def website_hostname(self):
+        """Returns the default hostname of the website published from this repository.
+        Usually the main website of the project (:attr:`mail_hostname`), but flume.apache.org for logging-flume-kafka,
+        see :data:`mappings.WS_HOSTNAME_OVERRIDES`."""
+        return mappings.ws_hostname_override(self.name) or self.mail_hostname
 
     @property
     def default_branch(self):
