@@ -949,22 +949,17 @@ github:
       type: branch
       required_pull_request_reviews:
         required_approving_review_count: 1
+      # merge_queue combines with the other convenience keys in the same ruleset entry
       merge_queue:
-        check_response_timeout_minutes: 60
-        grouping_strategy: ALLGREEN
-        max_entries_to_build: 5
-        max_entries_to_merge: 5
-        merge_method: SQUASH
-        min_entries_to_merge: 1
-        min_entries_to_merge_wait_minutes: 5
+        check_response_timeout_minutes: 60  # how long to wait for required checks before failing
+        grouping_strategy: ALLGREEN         # ALLGREEN (every queued PR in a group must pass checks)
+                                            # or HEADGREEN (only the head commit of the group must pass)
+        max_entries_to_build: 5             # how many queued PRs to build at once
+        max_entries_to_merge: 5             # how many PRs to merge in one group
+        merge_method: SQUASH                # MERGE, SQUASH or REBASE
+        min_entries_to_merge: 1             # how many PRs must be queued before a group merges
+        min_entries_to_merge_wait_minutes: 5  # how long to wait for min_entries_to_merge
 ~~~
-
-Notes:
-
-- `grouping_strategy` must be `ALLGREEN` (all queued PRs in a group must pass checks) or `HEADGREEN` (only the head
-  commit of the group must pass checks).
-- `merge_method` must be `MERGE`, `SQUASH`, or `REBASE`.
-- `merge_queue` combines with the other convenience keys in the same ruleset entry, as in the example above.
 
 Validation and reconciliation behavior:
 
