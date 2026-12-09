@@ -1057,6 +1057,31 @@ Notes:
 - Convenience entries may intentionally resolve to `rules: []` (for example, while staging migration changes).
 - If `required_conversation_resolution` is set, `required_pull_request_reviews` must be present as well.
 
+#### Merge queue
+
+Enable [GitHub's merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
+on a ruleset with `merge_queue`. All seven fields are required by GitHub's API, so the convenience syntax requires
+them too rather than guessing at defaults:
+
+~~~yaml
+github:
+  rulesets:
+    - name: "Merge Queue"
+      type: branch
+      required_pull_request_reviews:
+        required_approving_review_count: 1
+      # merge_queue combines with the other convenience keys in the same ruleset entry
+      merge_queue:
+        check_response_timeout_minutes: 60  # how long to wait for required checks before failing
+        grouping_strategy: ALLGREEN         # ALLGREEN (every queued PR in a group must pass checks)
+                                            # or HEADGREEN (only the head commit of the group must pass)
+        max_entries_to_build: 5             # how many queued PRs to build at once
+        max_entries_to_merge: 5             # how many PRs to merge in one group
+        merge_method: SQUASH                # MERGE, SQUASH or REBASE
+        min_entries_to_merge: 1             # how many PRs must be queued before a group merges
+        min_entries_to_merge_wait_minutes: 5  # how long to wait for min_entries_to_merge
+~~~
+
 Validation and reconciliation behavior:
 
 - Each `rulesets` entry must use exactly one style: convenience syntax or raw payload syntax.
@@ -1115,6 +1140,7 @@ Rule summary for the raw payload example:
 - `required_linear_history`: Disallows merge commits on matching refs.
 - `pull_request`: Requires pull requests and controls review policy.
 - `required_status_checks`: Requires specific CI checks before merge/update.
+- `merge_queue`: Enables GitHub's merge queue; see the [convenience syntax example above](#rulesets) for the parameters.
 
 For the full list of supported rules and semantics, see GitHub docs:
 
