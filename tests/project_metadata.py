@@ -115,6 +115,23 @@ project:
                 - dev@tooling.apache.org
         announce_recipients:
             to: announce@apache.org
+        vote_result_recipients:
+            cc:
+                - users@tooling.apache.org
+""",
+)
+
+invalid_vote_result_recipient_to = YamlTest(
+    asfyaml.asfyaml.ASFYAMLException,
+    "unexpected key not in schema 'to'",
+    """
+project:
+    metadata:
+        key: tooling-trusted-releases
+        committee: tooling
+    policy:
+        vote_result_recipients:
+            to: users@tooling.apache.org
 """,
 )
 
@@ -410,6 +427,7 @@ def test_schema_validation(test_repo: asfyaml.dataobjects.Repository):
         invalid_unknown_metadata_key,
         invalid_bad_vote_mode,
         invalid_unknown_policy_key,
+        invalid_vote_result_recipient_to,
         invalid_unknown_distribution_platform,
         invalid_distribution_without_packages,
     )
@@ -751,6 +769,9 @@ project:
             auto_archive_prior_release: false
             vote_recipients:
                 to: dev@tooling.apache.org
+            vote_result_recipients:
+                bcc:
+                    - private@tooling.apache.org
         "9.0":
             source_excludes_rat: []
             announce_recipients: {}
@@ -771,6 +792,7 @@ project:
             "min_hours": 120,
             "auto_archive_prior_release": False,
             "vote_recipients": {"to": "dev@tooling.apache.org"},
+            "vote_result_recipients": {"bcc": ["private@tooling.apache.org"]},
         },
         "9.0": {"source_excludes_rat": [], "announce_recipients": {}, "start_vote_subject": ""},
     }

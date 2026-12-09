@@ -115,6 +115,14 @@ _RECIPIENTS_SCHEMA = strictyaml.Map(
     }
 )
 
+# Added to a vote result email, which has no "to" of its own
+_RESULT_RECIPIENTS_SCHEMA = strictyaml.Map(
+    {
+        strictyaml.Optional("cc"): strictyaml.Seq(strictyaml.Str()),
+        strictyaml.Optional("bcc"): strictyaml.Seq(strictyaml.Str()),
+    }
+)
+
 # Release policy, mirroring ATR's PolicyArgsBase. All fields optional.
 _POLICY_SCHEMA = strictyaml.Map(
     {
@@ -140,6 +148,7 @@ _POLICY_SCHEMA = strictyaml.Map(
         strictyaml.Optional("license_check_mode"): strictyaml.Enum(["Both", "Lightweight", "RAT"]),
         strictyaml.Optional("vote_recipients"): _RECIPIENTS_SCHEMA,
         strictyaml.Optional("announce_recipients"): _RECIPIENTS_SCHEMA,
+        strictyaml.Optional("vote_result_recipients"): _RESULT_RECIPIENTS_SCHEMA,
         strictyaml.Optional("min_hours"): strictyaml.Int(),
         strictyaml.Optional("release_checklist"): strictyaml.Str(),
         strictyaml.Optional("require_version_in_filenames"): strictyaml.Bool(),
@@ -171,6 +180,7 @@ _CYCLE_SCHEMA = strictyaml.Map(
         strictyaml.Optional("license_check_mode"): strictyaml.Enum(["Both", "Lightweight", "RAT"]),
         strictyaml.Optional("vote_recipients"): _RECIPIENTS_SCHEMA,
         strictyaml.Optional("announce_recipients"): _RECIPIENTS_SCHEMA,
+        strictyaml.Optional("vote_result_recipients"): _RESULT_RECIPIENTS_SCHEMA,
         strictyaml.Optional("min_hours"): strictyaml.Int(),
         strictyaml.Optional("release_checklist"): strictyaml.Str(),
         strictyaml.Optional("source_excludes_lightweight"): strictyaml.Seq(strictyaml.Str()),

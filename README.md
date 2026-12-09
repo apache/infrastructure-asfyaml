@@ -228,6 +228,19 @@ project:
         - "*-src.tar.gz"
 ~~~
 
+A third block, `vote_result_recipients`, takes only `cc` and `bcc`. A vote result always goes to the recipients of the vote, and these are added to them:
+
+~~~yaml
+project:
+  metadata:
+    key: tooling-trusted-releases
+    committee: tooling
+  policy:
+    vote_result_recipients:
+      cc:
+        - users@tooling.apache.org
+~~~
+
 The remaining fields:
 
 | Field | Type | Description |
@@ -269,7 +282,7 @@ project:
     "10.1":
       min_hours: 120
       start_vote_template: |
-        The proposed {{PROJECT}} {{VERSION}} release is ready for a vote.
+        The proposed {{PROJECT_NAME}} {{VERSION}} release is ready for a vote.
     "9.0":
       vote_recipients:
         to: dev@tooling.apache.org
