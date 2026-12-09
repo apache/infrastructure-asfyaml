@@ -17,10 +17,10 @@
 
 """GitHub branch protections"""
 
-import re
-from typing import Mapping, Any, Dict, List, Tuple, Set
+from typing import Mapping, Any
 import github as pygithub
 from github.GithubObject import NotSet, Opt, is_defined
+from asfyaml.branchglob import BranchGlob, GlobError
 from . import directive, ASFGitHubFeature
 
 
@@ -84,8 +84,8 @@ query($endCursor: String, $organization: String!, $repository: String!, $refPref
         return []
 
 
-def compile_protection_rules(branches_config: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-    """Separate and validate exact branch rules from pattern rules
+def compile_protection_rules(branches_config: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Separate and validate exact branch rules from pattern (glob) rules
 
     Returns:
         Tuple of (pattern_rules, exact_rules)
@@ -98,10 +98,10 @@ def compile_protection_rules(branches_config: Dict[str, Any]) -> Tuple[Dict[str,
             # This is a pattern rule
             pattern_str = settings["pattern"]
             try:
-                compiled_pattern = re.compile(pattern_str)
-                pattern_rules[rule_name] = {"regex": compiled_pattern, "pattern_str": pattern_str, "settings": settings}
-            except re.error as e:
-                raise Exception(f"Invalid regex pattern in rule '{rule_name}': {e}")
+                compiled_pattern = BranchGlob(pattern_str)
+                pattern_rules[rule_name] = {"glob": compiled_pattern, "pattern_str": pattern_str, "settings": settings}
+            except GlobError as e:
+                raise Exception(f"Invalid branch pattern in rule '{rule_name}': {e}")
         else:
             # This is an exact branch rule (existing behavior)
             exact_rules[rule_name] = settings
@@ -109,8 +109,10 @@ def compile_protection_rules(branches_config: Dict[str, Any]) -> Tuple[Dict[str,
     return pattern_rules, exact_rules
 
 
-def match_branches_to_patterns(all_branches: List[str], pattern_rules: Dict[str, Any]) -> Dict[str, List[str]]:
+def match_branches_to_patterns(all_branches: list[str], pattern_rules: dict[str, Any]) -> dict[str, list[str]]:
     """Match all repository branches against compiled pattern rules
+
+    A pattern has to match the whole branch name: "main" does not match "maintenance".
 
     Returns:
         Dict mapping branch_name -> list of matching rule names
@@ -120,7 +122,7 @@ def match_branches_to_patterns(all_branches: List[str], pattern_rules: Dict[str,
     for branch_name in all_branches:
         matching_rules = []
         for rule_name, rule_data in pattern_rules.items():
-            if rule_data["regex"].match(branch_name):
+            if rule_data["glob"].fullmatch(branch_name):
                 matching_rules.append(rule_name)
 
         if matching_rules:
@@ -130,8 +132,8 @@ def match_branches_to_patterns(all_branches: List[str], pattern_rules: Dict[str,
 
 
 def resolve_protection_rules(
-    all_branches: Dict[str, Any], pattern_rules: Dict[str, Any], exact_rules: Dict[str, Any]
-) -> Tuple[Dict[str, Dict], List[str]]:
+    all_branches: dict[str, Any], pattern_rules: dict[str, Any], exact_rules: dict[str, Any]
+) -> tuple[dict[str, dict], list[str]]:
     """Resolve final protection rules with precedence handling
 
     Precedence:
@@ -229,7 +231,7 @@ def branch_protection(self: ASFGitHubFeature):
     if branches_config is None:
         branches_config = {}
 
-    # NEW: Compile pattern and exact rules with validation
+    # Compile pattern and exact rules with validation
     try:
         pattern_rules, exact_rules = compile_protection_rules(branches_config)
         final_rules, rule_warnings = resolve_protection_rules(all_branches, pattern_rules, exact_rules)

@@ -17,9 +17,11 @@
 
 """Tests for branch protection pattern matching functionality"""
 
+import time
+
 import pytest
-import re
 import strictyaml
+from asfyaml.branchglob import BranchGlob, GlobError
 from asfyaml.feature.github.branch_protection import (
     compile_protection_rules,
     match_branches_to_patterns,
@@ -29,17 +31,17 @@ from asfyaml.validators import BranchPattern
 
 
 class TestPatternCompilation:
-    """Test regex pattern compilation and validation"""
+    """Test glob pattern compilation and validation"""
 
     def test_valid_pattern_rules(self):
         """Test compilation of valid pattern rules"""
         branches_config = {
             "feature-branches": {
-                "pattern": "feature/.*",
+                "pattern": "feature/*",
                 "required_signatures": True
             },
             "release-branches": {
-                "pattern": r"release/v\d+\.\d+",
+                "pattern": "release/v[0-9]*.[0-9]*",
                 "required_linear_history": True
             }
         }
@@ -52,9 +54,9 @@ class TestPatternCompilation:
         assert "feature-branches" in pattern_rules
         assert "release-branches" in pattern_rules
 
-        # Test that regex objects are compiled
-        assert isinstance(pattern_rules["feature-branches"]["regex"], re.Pattern)
-        assert isinstance(pattern_rules["release-branches"]["regex"], re.Pattern)
+        # Test that glob objects are compiled
+        assert isinstance(pattern_rules["feature-branches"]["glob"], BranchGlob)
+        assert isinstance(pattern_rules["release-branches"]["glob"], BranchGlob)
 
     def test_mixed_pattern_and_exact_rules(self):
         """Test compilation with both pattern and exact rules"""
@@ -68,7 +70,7 @@ class TestPatternCompilation:
                 }
             },
             "feature-branches": {
-                "pattern": "feature/.*",
+                "pattern": "feature/*",
                 "required_signatures": False
             }
         }
@@ -82,8 +84,8 @@ class TestPatternCompilation:
         assert "main" in exact_rules
         assert "develop" in exact_rules
 
-    def test_invalid_regex_pattern(self):
-        """Test handling of invalid regex patterns"""
+    def test_invalid_glob_pattern(self):
+        """Test handling of invalid glob patterns"""
         branches_config = {
             "bad-pattern": {
                 "pattern": "feature/[invalid",
@@ -91,7 +93,7 @@ class TestPatternCompilation:
             }
         }
 
-        with pytest.raises(Exception, match="Invalid regex pattern"):
+        with pytest.raises(Exception, match="Invalid branch pattern"):
             compile_protection_rules(branches_config)
 
     def test_empty_pattern(self):
@@ -115,8 +117,8 @@ class TestBranchMatching:
         """Test basic pattern matching"""
         pattern_rules = {
             "feature-branches": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_signatures": True}
             }
         }
@@ -134,13 +136,13 @@ class TestBranchMatching:
         """Test single branch matching multiple patterns"""
         pattern_rules = {
             "all-branches": {
-                "regex": re.compile(".*"),
-                "pattern_str": ".*",
+                "glob": BranchGlob("**/*"),
+                "pattern_str": "**/*",
                 "settings": {"required_signatures": True}
             },
             "feature-branches": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_pull_request_reviews": True}
             }
         }
@@ -155,16 +157,16 @@ class TestBranchMatching:
         assert "feature-branches" in matches["feature/auth"]
 
     def test_complex_patterns(self):
-        """Test complex regex patterns"""
+        """Test complex glob patterns"""
         pattern_rules = {
             "version-releases": {
-                "regex": re.compile(r"release/v\d+\.\d+"),
-                "pattern_str": r"release/v\d+\.\d+",
+                "glob": BranchGlob("release/v[0-9]*.[0-9]*"),
+                "pattern_str": "release/v[0-9]*.[0-9]*",
                 "settings": {"required_signatures": True}
             },
             "user-branches": {
-                "regex": re.compile(r"users/[^/]+/.*"),
-                "pattern_str": r"users/[^/]+/.*",
+                "glob": BranchGlob("users/*/*"),
+                "pattern_str": "users/*/*",
                 "settings": {"required_pull_request_reviews": True}
             }
         }
@@ -197,8 +199,8 @@ class TestRuleResolution:
 
         pattern_rules = {
             "all-branches": {
-                "regex": re.compile(".*"),
-                "pattern_str": ".*",
+                "glob": BranchGlob("**/*"),
+                "pattern_str": "**/*",
                 "settings": {"required_signatures": False}
             }
         }
@@ -227,13 +229,13 @@ class TestRuleResolution:
         # Order matters - first pattern should win
         pattern_rules = {
             "first-pattern": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_signatures": True}
             },
             "second-pattern": {
-                "regex": re.compile(".*"),
-                "pattern_str": ".*",
+                "glob": BranchGlob("**/*"),
+                "pattern_str": "**/*",
                 "settings": {"required_signatures": False}
             }
         }
@@ -257,8 +259,8 @@ class TestRuleResolution:
 
         pattern_rules = {
             "feature-branches": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_signatures": True}
             }
         }
@@ -312,17 +314,17 @@ class TestIntegrationScenarios:
                 }
             },
             "feature-branches": {
-                "pattern": "feature/.*",
+                "pattern": "feature/*",
                 "required_pull_request_reviews": {
                     "required_approving_review_count": 1
                 }
             },
             "release-branches": {
-                "pattern": r"release/.*",
+                "pattern": "release/*",
                 "required_signatures": True
             },
             "hotfix-branches": {
-                "pattern": "hotfix/.*",
+                "pattern": "hotfix/*",
                 "required_pull_request_reviews": {
                     "required_approving_review_count": 2
                 }
@@ -358,7 +360,7 @@ class TestBranchPatternValidator:
     """Test the BranchPattern validator class"""
 
     def test_validator_valid_patterns(self):
-        """Test validator accepts valid regex patterns"""
+        """Test validator accepts valid glob patterns"""
         validator = BranchPattern()
 
         class MockChunk:
@@ -367,11 +369,12 @@ class TestBranchPatternValidator:
 
         # Test various valid patterns
         valid_patterns = [
-            "feature/.*",
-            r"release/v\d+\.\d+",
-            "hotfix/.*",
-            r"users/[^/]+/.*",
-            ".*",
+            "feature/*",
+            "release/v[0-9]*.[0-9]*",
+            "hotfix/*",
+            "users/*/*",
+            "**/*",
+            "(a+)+",  # regex syntax is just literal characters in a glob
             "main",
             "develop"
         ]
@@ -381,8 +384,8 @@ class TestBranchPatternValidator:
             result = validator.validate_scalar(chunk)
             assert result == pattern
 
-    def test_validator_invalid_regex(self):
-        """Test validator rejects invalid regex patterns"""
+    def test_validator_invalid_glob(self):
+        """Test validator rejects invalid glob patterns"""
         validator = BranchPattern()
 
         class MockChunk:
@@ -395,18 +398,19 @@ class TestBranchPatternValidator:
 
         invalid_patterns = [
             "feature/[invalid",  # Missing closing bracket
-            "release/(unclosed",  # Unclosed parenthesis
+            "release/[z-a]",  # Reversed range
+            "hotfix/\\",  # Dangling escape
         ]
 
         for pattern in invalid_patterns:
             chunk = MockChunk(pattern)
-            with pytest.raises(Exception, match="invalid regex pattern"):
+            with pytest.raises(Exception, match="invalid branch pattern"):
                 validator.validate_scalar(chunk)
 
         # Test that valid patterns don't raise (sanity check)
-        valid_chunk = MockChunk("hotfix/.*")
+        valid_chunk = MockChunk("hotfix/*")
         result = validator.validate_scalar(valid_chunk)
-        assert result == "hotfix/.*"
+        assert result == "hotfix/*"
 
     def test_validator_empty_pattern(self):
         """Test validator rejects empty patterns"""
@@ -424,7 +428,7 @@ class TestBranchPatternValidator:
             validator.validate_scalar(chunk)
 
     def test_validator_pattern_too_long(self):
-        """Test validator rejects patterns that are too long (ReDoS protection)"""
+        """Test validator rejects patterns longer than a branch name can be"""
         validator = BranchPattern()
 
         class MockChunk:
@@ -434,8 +438,8 @@ class TestBranchPatternValidator:
             def expecting_but_found(self, message):
                 raise Exception(message)
 
-        # Create a pattern longer than MAX_PATTERN_LENGTH (1000)
-        long_pattern = "a" * 1001
+        # Create a pattern longer than MAX_PATTERN_LENGTH (255)
+        long_pattern = "a" * 256
         chunk = MockChunk(long_pattern)
 
         with pytest.raises(Exception, match="pattern too long"):
@@ -444,27 +448,27 @@ class TestBranchPatternValidator:
     def test_validator_to_yaml(self):
         """Test validator's to_yaml method"""
         validator = BranchPattern()
-        assert validator.to_yaml("feature/.*") == "feature/.*"
+        assert validator.to_yaml("feature/*") == "feature/*"
         assert validator.to_yaml("main") == "main"
 
 
 class TestEdgeCases:
     """Test edge cases and error conditions"""
 
-    def test_compile_rules_with_invalid_regex_in_runtime(self):
-        """Test runtime regex compilation errors are handled"""
+    def test_compile_rules_with_invalid_glob_in_runtime(self):
+        """Test runtime glob compilation errors are handled"""
         # This tests the secondary validation in compile_protection_rules
         # even if something slips past the schema validator
 
-        # Mock a scenario where invalid regex gets through
+        # Mock a scenario where an invalid glob gets through
         branches_config = {
             "bad-rule": {
-                "pattern": "[invalid-regex",
+                "pattern": "[invalid-glob",
                 "required_signatures": True
             }
         }
 
-        with pytest.raises(Exception, match="Invalid regex pattern"):
+        with pytest.raises(Exception, match="Invalid branch pattern"):
             compile_protection_rules(branches_config)
 
     def test_match_branches_empty_pattern_rules(self):
@@ -480,8 +484,8 @@ class TestEdgeCases:
         branches = []
         pattern_rules = {
             "feature-branches": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_signatures": True}
             }
         }
@@ -510,18 +514,18 @@ class TestEdgeCases:
         # Multiple overlapping patterns
         pattern_rules = {
             "all-branches": {
-                "regex": re.compile(".*"),
-                "pattern_str": ".*",
+                "glob": BranchGlob("**/*"),
+                "pattern_str": "**/*",
                 "settings": {"required_signatures": True}
             },
             "feature-branches": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_signatures": False}
             },
             "no-match-pattern": {
-                "regex": re.compile("nonexistent/.*"),
-                "pattern_str": "nonexistent/.*",
+                "glob": BranchGlob("nonexistent/*"),
+                "pattern_str": "nonexistent/*",
                 "settings": {"required_signatures": True}
             }
         }
@@ -569,13 +573,13 @@ class TestPerformanceAndComplexity:
 
         pattern_rules = {
             "feature-branches": {
-                "regex": re.compile("feature/.*"),
-                "pattern_str": "feature/.*",
+                "glob": BranchGlob("feature/*"),
+                "pattern_str": "feature/*",
                 "settings": {"required_signatures": True}
             },
             "release-branches": {
-                "regex": re.compile(r"release/v\d+\.\d+"),
-                "pattern_str": r"release/v\d+\.\d+",
+                "glob": BranchGlob("release/v[0-9]*.[0-9]*"),
+                "pattern_str": "release/v[0-9]*.[0-9]*",
                 "settings": {"required_signatures": True}
             }
         }
@@ -592,22 +596,22 @@ class TestPerformanceAndComplexity:
         assert len(matches["feature/feature-0"]) == 1
         assert matches["feature/feature-0"][0] == "feature-branches"
 
-    def test_complex_regex_patterns(self):
-        """Test complex real-world regex patterns"""
+    def test_complex_glob_patterns(self):
+        """Test complex real-world glob patterns"""
         complex_patterns = {
             "semantic-versions": {
-                "regex": re.compile(r"release/v\d+\.\d+\.\d+(-[a-zA-Z0-9]+)?"),
-                "pattern_str": r"release/v\d+\.\d+\.\d+(-[a-zA-Z0-9]+)?",
+                "glob": BranchGlob("release/v[0-9]*.[0-9]*.[0-9]*"),
+                "pattern_str": "release/v[0-9]*.[0-9]*.[0-9]*",
                 "settings": {"required_signatures": True}
             },
             "user-feature-branches": {
-                "regex": re.compile(r"users/[a-zA-Z][a-zA-Z0-9_-]*/feature/.*"),
-                "pattern_str": r"users/[a-zA-Z][a-zA-Z0-9_-]*/feature/.*",
+                "glob": BranchGlob("users/[a-zA-Z]*/feature/**/*"),
+                "pattern_str": "users/[a-zA-Z]*/feature/**/*",
                 "settings": {"required_pull_request_reviews": True}
             },
             "date-based-branches": {
-                "regex": re.compile(r"sprint/\d{4}-\d{2}-\d{2}/.*"),
-                "pattern_str": r"sprint/\d{4}-\d{2}-\d{2}/.*",
+                "glob": BranchGlob("sprint/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/*"),
+                "pattern_str": "sprint/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/*",
                 "settings": {"required_linear_history": True}
             }
         }
@@ -644,3 +648,145 @@ class TestPerformanceAndComplexity:
         # Verify non-matches
         assert "main" not in matches
         assert "develop" not in matches
+
+
+class TestAnchoredMatching:
+    """A pattern must match the whole branch name, never just a prefix"""
+
+    @pytest.mark.parametrize(
+        "pattern, branch",
+        [
+            ("main", "maintenance"),
+            ("dev", "develop-2"),
+            ("dev", "dev-old"),
+            ("feature/*", "feature/a/b"),
+            ("release/v[0-9]*", "prefix-release/v1"),
+        ],
+    )
+    def test_no_prefix_or_partial_match(self, pattern, branch):
+        assert not BranchGlob(pattern).fullmatch(branch)
+
+    def test_exact_name_pattern_protects_only_that_branch(self):
+        """The prefix-test case from the sandbox run: "dev" must not protect "develop-2"."""
+        all_branches = {name: {"name": name} for name in ["dev", "develop-2", "main", "maintenance"]}
+        pattern_rules, exact_rules = compile_protection_rules(
+            {
+                "prefix-test": {"pattern": "dev", "required_linear_history": True},
+                "main-test": {"pattern": "main", "required_signatures": True},
+            }
+        )
+
+        final_rules, warnings = resolve_protection_rules(all_branches, pattern_rules, exact_rules)
+
+        assert set(final_rules) == {"dev", "main"}
+        assert warnings == []
+
+
+class TestGlobSyntax:
+    """The glob dialect: fnmatch with FNM_PATHNAME, as GitHub uses for rulesets"""
+
+    @pytest.mark.parametrize(
+        "pattern, branch, expected",
+        [
+            ("feature/*", "feature/one", True),
+            ("feature/*", "feature/", True),
+            ("feature/*", "feature", False),
+            ("release/v[0-9]*.[0-9]*", "release/v1.2", True),
+            ("release/v[0-9]*.[0-9]*", "release/v10.20", True),
+            ("release/v[0-9]*.[0-9]*", "release/beta", False),
+            ("release/v?.?", "release/v1.2", True),
+            ("release/v?.?", "release/v1.20", False),
+            ("release/**/*", "release/v1", True),
+            ("release/**/*", "release/v1/rc1", True),
+            ("release/**/*", "release", False),
+            ("**/*", "main", True),
+            ("**/*", "users/jane/fix", True),
+            ("release/**", "release/v1", True),
+            ("release/**", "release/v1/rc1", False),  # "**" not followed by "/" is just "*"
+            ("users/*/*", "users/john/feature", True),
+            ("users/*/*", "users/john", False),
+            ("?", "/", False),
+            ("[!a]x", "bx", True),
+            ("[!a]x", "ax", False),
+            ("[^a]x", "ax", False),
+            ("a[/]b", "a/b", False),  # a set never matches "/"
+            ("[]]", "]", True),
+            ("a\\*", "a*", True),
+            ("a\\*", "ab", False),
+            ("1.x", "1.x", True),
+            ("1.x", "1-x", False),  # "." is a literal, not "any character"
+        ],
+    )
+    def test_matching(self, pattern, branch, expected):
+        assert BranchGlob(pattern).fullmatch(branch) is expected
+
+    @pytest.mark.parametrize("pattern", ["feature/[x", "[z-a]", "release/\\"])
+    def test_invalid(self, pattern):
+        with pytest.raises(GlobError):
+            BranchGlob(pattern)
+
+
+class TestSandboxMatrix:
+    """The matrix from the sandbox runs on apache/infrastructure-asfyaml#81, with glob patterns"""
+
+    def test_matrix(self):
+        all_branches = {
+            name: {"name": name}
+            for name in ["main", "feature/one", "feature/override", "release/v1.2", "unmatched", "maintenance"]
+        }
+        branches_config = {
+            "main": {"required_pull_request_reviews": {"required_approving_review_count": 1}},
+            "feature-branches": {
+                "pattern": "feature/*",
+                "required_pull_request_reviews": {"required_approving_review_count": 1},
+            },
+            "feature/override": {"required_pull_request_reviews": {"required_approving_review_count": 3}},
+            "release-branches": {"pattern": "release/v[0-9]*.[0-9]*", "required_signatures": True},
+            "nothing-matches": {"pattern": "hotfix/*", "required_signatures": True},
+        }
+
+        pattern_rules, exact_rules = compile_protection_rules(branches_config)
+        final_rules, warnings = resolve_protection_rules(all_branches, pattern_rules, exact_rules)
+
+        # exact rule
+        assert final_rules["main"]["rule_type"] == "exact"
+        # pattern rule
+        assert final_rules["feature/one"]["rule_type"] == "pattern"
+        assert final_rules["feature/one"]["source"] == 'pattern rule "feature-branches" (feature/*)'
+        assert final_rules["release/v1.2"]["settings"]["required_signatures"] is True
+        # exact overrides pattern, with a warning
+        assert final_rules["feature/override"]["rule_type"] == "exact"
+        assert final_rules["feature/override"]["settings"]["required_pull_request_reviews"] == {
+            "required_approving_review_count": 3
+        }
+        assert any("Exact rule 'feature/override' overrides pattern match" in w for w in warnings)
+        # a pattern matching nothing gets a warning
+        assert any("Pattern rule 'nothing-matches'" in w and "matches no branches" in w for w in warnings)
+        # no match: left alone (and "main" did not leak onto "maintenance")
+        assert "unmatched" not in final_rules
+        assert "maintenance" not in final_rules
+        assert set(final_rules) == {"main", "feature/one", "feature/override", "release/v1.2"}
+
+
+class TestNoCatastrophicBacktracking:
+    """Patterns that backtrack exponentially as regexes are harmless as globs"""
+
+    def test_regex_redos_pattern_is_a_literal(self):
+        glob = BranchGlob("(a+)+$")
+        assert glob.fullmatch("(a+)+$")
+        assert not glob.fullmatch("aaaa")
+
+    @pytest.mark.parametrize(
+        "pattern, branch",
+        [
+            ("(a+)+$", "a" * 254 + "!"),
+            ("*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*b", "a" * 255),
+            ("**/**/**/**/**/**/**/**/*b", "a/" * 127 + "a"),
+            ("?" * 254 + "b", "a" * 255),
+        ],
+    )
+    def test_worst_case_inputs_finish_quickly(self, pattern, branch):
+        """A 255-character branch name (GitHub's maximum) against pathological patterns"""
+        start = time.monotonic()
+        assert not BranchGlob(pattern).fullmatch(branch)
+        assert time.monotonic() - start < 1.0

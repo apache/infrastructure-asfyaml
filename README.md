@@ -676,12 +676,12 @@ and applies the most restrictive result.
 
 #### Branch Protection with Patterns
 
-You can now protect branches using regex patterns in addition to exact branch names. This allows you to apply protection rules to multiple branches that match a pattern, such as all feature branches or release branches.
+You can protect branches with glob patterns as well as exact branch names. This applies one set of protection rules to every branch that matches a pattern, such as all feature branches or all release branches.
 
 ~~~yaml
 github:
   protected_branches:
-    # Exact branch protection (existing behavior)
+    # Exact branch protection
     main:
       required_signatures: true
       required_linear_history: true
@@ -690,19 +690,19 @@ github:
       required_pull_request_reviews:
         required_approving_review_count: 2
 
-    # Pattern-based protection (NEW)
+    # Pattern-based protection
     feature-branches:
-      pattern: "feature/.*"
+      pattern: "feature/*"
       required_pull_request_reviews:
         required_approving_review_count: 1
 
     release-branches:
-      pattern: "release/v\\d+\\.\\d+"
+      pattern: "release/v[0-9]*.[0-9]*"
       required_signatures: true
       required_linear_history: true
 
     hotfix-branches:
-      pattern: "hotfix/.*"
+      pattern: "hotfix/*"
       required_pull_request_reviews:
         required_approving_review_count: 2
         dismiss_stale_reviews: true
@@ -711,26 +711,37 @@ github:
 **How Pattern Rules Work:**
 
 - **Rule Names**: When using patterns, the key (e.g., `feature-branches`) is just a descriptive name for the rule
-- **Pattern Field**: Add a `pattern` field with a regular expression to match branch names
+- **Pattern Field**: Add a `pattern` field with a glob that branch names are matched against
+- **Whole-name matching**: A pattern must match the entire branch name. `main` matches only `main`, not `maintenance`, and `dev` does not match `develop`. Use `dev*` if you want the prefix.
 - **Precedence**: Exact branch names always override pattern matches
 - **Conflicts**: When multiple patterns match the same branch, the first pattern in the configuration takes precedence
 
-**Common Pattern Examples:**
-
-| Pattern | Description | Matches |
-|---------|-------------|---------|
-| `feature/.*` | All feature branches | `feature/auth`, `feature/payment` |
-| `release/v\\d+\\.\\d+` | Version releases | `release/v1.0`, `release/v2.1` |
-| `hotfix/.*` | All hotfix branches | `hotfix/security`, `hotfix/bug-123` |
-| `users/[^/]+/.*` | User branches | `users/john/feature`, `users/jane/fix` |
-| `.*` | All branches | Any branch name |
-
 **Pattern Syntax:**
 
-- Use standard regular expression syntax
-- Escape special characters with backslashes: `\\.` for literal dots, `\\d` for digits
-- YAML string escaping: Use double backslashes `\\` in YAML strings
-- Pattern length is limited to 1000 characters for security
+Patterns are anchored shell-style globs, the same `fnmatch` syntax GitHub uses for [rulesets](#rulesets) `includes`/`excludes`
+and that `protected_tags` used, so a pattern means the same thing in both places. They are not regular expressions.
+
+| Syntax | Matches |
+|--------|---------|
+| `*` | Any run of characters except `/` |
+| `**/` | Zero or more whole path segments (only as a segment of its own, e.g. `release/**/*`) |
+| `?` | Any single character except `/` |
+| `[abc]`, `[0-9]` | One character from the set or range |
+| `[!abc]`, `[^abc]` | One character not in the set |
+| `\` | Escapes the next character, e.g. `\*` for a literal `*` |
+
+Patterns are limited to 255 characters, the maximum length of a branch name.
+
+**Common Pattern Examples:**
+
+| Pattern | Description | Matches | Does not match |
+|---------|-------------|---------|----------------|
+| `feature/*` | All feature branches | `feature/auth`, `feature/payment` | `feature/auth/v2` |
+| `release/v[0-9]*.[0-9]*` | Version releases | `release/v1.0`, `release/v2.10` | `release/beta` |
+| `release/**/*` | Release branches at any depth | `release/v1`, `release/v1/rc1` | `release` |
+| `hotfix/*` | All hotfix branches | `hotfix/security`, `hotfix/bug-123` | `hotfix` |
+| `users/*/*` | User branches | `users/john/feature`, `users/jane/fix` | `users/john` |
+| `**/*` | All branches | Any branch name | |
 
 **Warnings and Validation:**
 
@@ -738,7 +749,7 @@ The system will provide helpful warnings for common issues:
 - Pattern rules that match no existing branches
 - Branches that match multiple patterns (shows which rule wins)
 - Exact rules that override pattern matches
-- Invalid regular expression syntax
+- Invalid patterns (for example an unclosed `[`) are rejected when the file is validated
 
 **Example Output:**
 ```
@@ -746,10 +757,10 @@ Branch Protection Changes:
 
 === Branches Protected by Pattern Rules ===
 
-feature/user-auth (via pattern rule "feature-branches" (feature/.*)):
+feature/user-auth (via pattern rule "feature-branches" (feature/*)):
   - Set required approving review count to 1
 
-feature/payment (via pattern rule "feature-branches" (feature/.*)):
+feature/payment (via pattern rule "feature-branches" (feature/*)):
   - Set required approving review count to 1
 
 === Branches Protected by Exact Rules ===
