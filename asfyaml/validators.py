@@ -15,36 +15,33 @@
 # specific language governing permissions and limitations
 # under the License.
 
-import re
 import strictyaml
 import strictyaml.exceptions
 
+from asfyaml.branchglob import BranchGlob, GlobError
+
 
 class BranchPattern(strictyaml.ScalarValidator):
-    """Validates regex patterns for branch matching with security constraints"""
+    """Validates an anchored shell-style glob for matching branch names (see asfyaml.branchglob)"""
 
-    MAX_PATTERN_LENGTH = 1000  # Prevent ReDoS attacks
+    # Branch names on GitHub are at most 255 characters, so a longer pattern can't be useful.
+    # Matching cost is bounded by pattern length times branch length, so this is a sanity cap, not a safety one.
+    MAX_PATTERN_LENGTH = 255
 
     def validate_scalar(self, chunk):
         pattern = chunk.contents.strip()
 
-        # Basic validation
         if not pattern:
             chunk.expecting_but_found("pattern cannot be empty")
 
         if len(pattern) > self.MAX_PATTERN_LENGTH:
             chunk.expecting_but_found(f"pattern too long ({len(pattern)} chars), maximum {self.MAX_PATTERN_LENGTH}")
 
-        # Validate regex compilation
         try:
-            compiled = re.compile(pattern)
-            # Test compilation with empty string to catch some ReDoS patterns early
-            compiled.match("")
-            return pattern
-        except re.error as e:
-            chunk.expecting_but_found(f"invalid regex pattern: {e}")
-        except Exception as e:
-            chunk.expecting_but_found(f"regex compilation error: {e}")
+            BranchGlob(pattern)
+        except GlobError as e:
+            chunk.expecting_but_found(f"invalid branch pattern: {e}")
+        return pattern
 
     def to_yaml(self, data):
         return str(data)
