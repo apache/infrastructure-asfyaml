@@ -259,7 +259,7 @@ The remaining fields:
 | `download_path_suffix` | string | Subdirectory the release is published under. A per-release template that may use `{{PROJECT_KEY}}`, `{{VERSION}}` and `{{MAJOR_VERSION}}`. |
 | `start_vote_subject` / `start_vote_template` | string | Subject and body for the vote-start email. |
 | `vote_comment_template` | string | Template for vote comments. |
-| `finish_vote_template` | string | Template for the vote-result email. |
+| `finish_vote_subject` / `finish_vote_template` | string | Subject and body for the vote-result email. |
 | `announce_release_subject` / `announce_release_template` | string | Subject and body for the announcement email. |
 | `start_vote_template_url` / `vote_comment_template_url` / `finish_vote_template_url` / `announce_release_template_url` | string | A URL to fetch the matching email template from, instead of giving it inline. ATR fetches it each time it shows the email form. |
 

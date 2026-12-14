@@ -214,6 +214,7 @@ project:
         name: Apache Trusted Releases
     policy:
         announce_release_subject: "[ANNOUNCE] Apache Foo released"
+        finish_vote_subject: "[RESULT] [VOTE] Release {{PROJECT_NAME}} {{VERSION}} {{RESOLUTION}}"
         binary_artifact_paths:
             - dist/*.jar
         file_tag_mappings:
@@ -355,6 +356,7 @@ project:
     cycles:
         10.1:
             min_hours: 120
+            finish_vote_subject: "[RESULT] Apache Foo {{VERSION}} {{RESOLUTION}}"
             start_vote_template: |
                 The proposed release is ready for a vote.
         "9.0":
@@ -767,6 +769,7 @@ project:
         10.1:
             min_hours: 120
             auto_archive_prior_release: false
+            finish_vote_subject: "[RESULT] {{VERSION}} {{RESOLUTION}}"
             vote_recipients:
                 to: dev@tooling.apache.org
             vote_result_recipients:
@@ -791,6 +794,7 @@ project:
         "10.1": {
             "min_hours": 120,
             "auto_archive_prior_release": False,
+            "finish_vote_subject": "[RESULT] {{VERSION}} {{RESOLUTION}}",
             "vote_recipients": {"to": "dev@tooling.apache.org"},
             "vote_result_recipients": {"bcc": ["private@tooling.apache.org"]},
         },
