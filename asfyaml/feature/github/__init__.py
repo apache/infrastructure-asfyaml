@@ -189,6 +189,7 @@ class ASFGitHubFeature(ASFYamlFeature, name="github"):
                             )
                         ),
                         strictyaml.Optional("prevent_self_review"): strictyaml.Bool(),
+                        strictyaml.Optional("can_admins_bypass"): strictyaml.Bool(),
                         strictyaml.Optional("wait_timer"): strictyaml.Int(),
                         strictyaml.Optional("deployment_branch_policy"): strictyaml.Map(
                             {

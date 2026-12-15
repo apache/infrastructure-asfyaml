@@ -18,6 +18,7 @@
 """GitHub deployment environments"""
 
 import json
+import urllib.parse
 from typing import Mapping, Any
 
 from github.GithubObject import NonCompletableGithubObject, Attribute, NotSet
@@ -89,6 +90,8 @@ def _create_or_update_deployment_environment(self: ASFGitHubFeature, env_name, e
     required_reviewers_with_id = [get_reviewer(reviewer) for reviewer in required_reviewers]
 
     prevent_self_review = env_config.get("prevent_self_review", True)
+    # GitHub's own default; always sent, so removing the key restores the default.
+    can_admins_bypass = env_config.get("can_admins_bypass", True)
 
     if "deployment_branch_policy" in env_config:
         deployment_branch_policy = env_config.get("deployment_branch_policy")
@@ -107,6 +110,7 @@ def _create_or_update_deployment_environment(self: ASFGitHubFeature, env_name, e
     print(f"  - Set required_reviewers to {[r.id for r in required_reviewers_with_id]}")
     print(f"  - Set wait_timer to {wait_timer}")
     print(f"  - Set prevent_self_review to {prevent_self_review}")
+    print(f"  - Set can_admins_bypass to {can_admins_bypass}")
     if deployment_branch_policy is None:
         print("  - Set deployment branch policy = None")
     else:
@@ -117,12 +121,17 @@ def _create_or_update_deployment_environment(self: ASFGitHubFeature, env_name, e
         )
 
     if not self.noop("environment"):
-        self.ghrepo.create_environment(
-            environment_name=env_name,
-            wait_timer=wait_timer,
-            reviewers=required_reviewers_with_id,
-            prevent_self_review=prevent_self_review,
-            deployment_branch_policy=deployment_branch_policy,
+        # PyGithub's create_environment() does not support can_admins_bypass, so the request is made directly.
+        self.ghrepo._requester.requestJsonAndCheck(
+            "PUT",
+            f"/repos/{self.repository.org_id}/{self.repository.name}/environments/{urllib.parse.quote(env_name, safe='')}",
+            input={
+                "wait_timer": wait_timer,
+                "reviewers": [reviewer._asdict() for reviewer in required_reviewers_with_id],
+                "prevent_self_review": prevent_self_review,
+                "can_admins_bypass": can_admins_bypass,
+                "deployment_branch_policy": deployment_branch_policy._asdict() if deployment_branch_policy else None,
+            },
         )
 
         if deployment_branch_policy is not None and deployment_branch_policy.custom_branch_policies is True:
