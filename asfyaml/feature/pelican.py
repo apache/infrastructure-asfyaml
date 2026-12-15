@@ -76,7 +76,7 @@ class ASFPelicanFeature(ASFYamlFeature, name="pelican", env="production", priori
         theme = self.yaml.get("theme", "theme")
 
         # Get notification list - TODO: fix to reuse the old default git recipients
-        pnotify = self.yaml.get("notify", f"commits@{self.repository.hostname}.apache.org")
+        pnotify = self.yaml.get("notify", f"commits@{self.repository.mail_hostname}")
 
         payload = {
             "method": "force",
@@ -156,7 +156,7 @@ class ASFPelicanTestFeature(ASFYamlFeature, name="pelicantest", env="citest", pr
         theme = self.yaml.get("theme", "theme")
 
         # Get notification list - TODO: fix to reuse the old default git recipients
-        pnotify = self.yaml.get("notify", f"commits@{self.repository.hostname}.apache.org")
+        pnotify = self.yaml.get("notify", f"commits@{self.repository.mail_hostname}")
 
         payload = {
             "method": "force",

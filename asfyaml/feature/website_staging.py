@@ -59,7 +59,13 @@ class ASFWebsiteStagingFeature(ASFYamlFeature, name="staging", priority=9):
           hostname: optional override; must be events.apache.org or a non-ASF host
         """
 
-        hostname = f"{self.repository.hostname}.apache.org"  # Infer hostname if not supplied.
+        hostname = self.repository.website_hostname
+
+        # The staging server deploys to "$project[-$profile].staged.apache.org", where "project" is the payload field:
+        # Repositories with their own hostname get their own staging site, named after that hostname.
+        staging_project = self.repository.project
+        if hostname != self.repository.mail_hostname:  # not the main website of the project
+            staging_project = hostname.removesuffix(".apache.org").replace(".", "-")
 
         autostage = self.yaml.get("autostage")
         if autostage:
@@ -91,9 +97,9 @@ class ASFWebsiteStagingFeature(ASFYamlFeature, name="staging", priority=9):
                 f".asf.yaml: Invalid staging profile, '{profile}'. Must only contain permitted DNS characters (see RFC1035, §2.3.1)"
             )
 
-        wsname = f"https://{self.repository.hostname}.staged.apache.org"
+        wsname = f"https://{staging_project}.staged.apache.org"
         if profile:
-            wsname = f"https://{self.repository.hostname}-{profile}.staged.apache.org"
+            wsname = f"https://{staging_project}-{profile}.staged.apache.org"
         print(f"Staging contents at {wsname} ...")
 
         # Try sending publish payload to pubsub
@@ -101,7 +107,7 @@ class ASFWebsiteStagingFeature(ASFYamlFeature, name="staging", priority=9):
             try:
                 payload = {
                     "staging": {
-                        "project": self.repository.project,
+                        "project": staging_project,
                         "subdir": subdir,
                         "source": "https://gitbox.apache.org/repos/asf/%s.git" % self.repository.name,
                         "branch": self.instance.branch,

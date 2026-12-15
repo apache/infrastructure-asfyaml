@@ -17,7 +17,6 @@
 
 """This is the notifications feature for .asf.yaml. It validates and sets up mailing list targets for repository events."""
 
-import asfyaml.mappings as mappings
 from asfyaml.asfyaml import ASFYamlFeature
 import re
 import requests
@@ -53,18 +52,25 @@ class ASFWebsitePublishingFeature(ASFYamlFeature, name="publish", priority=9):
           # would publish current branch (if asf-site) at https://$project.apache.org/
           subdir: optional subdirectory to publish from
           type: website|blog (default website)
-          hostname: optional override; must be events.apache.org or a non-ASF host
+          hostname: optional override; must be a non-ASF host, the hostname of the repository or of its project
         """
 
         # Get optional target hostname:
         hostname = self.yaml.hostname if "hostname" in self.yaml else None
         if hostname and hostname.endswith(".apache.org"):
-            if mappings.WS_HOSTNAME_OVERRIDES.get(self.repository.name, "") != hostname:
+            # The website of the repository, or the main website of the project
+            if hostname not in (self.repository.website_hostname, self.repository.mail_hostname):
                 raise Exception(
                     f".asf.yaml: Invalid hostname '{hostname}' - you cannot specify *.apache.org hostnames, they must be inferred!"
                 )
         elif not hostname:  # Infer hostname if not supplied.
-            hostname = f"{self.repository.hostname}.apache.org"
+            hostname = self.repository.website_hostname
+
+        # The publisher purges "$project.apache.org" from the CDN after deploying, where "project" is the payload field:
+        # `cdn_project` names the site that is published to, which is not always the project of the repository.
+        cdn_project = self.repository.project
+        if hostname.endswith(".apache.org") and hostname != self.repository.mail_hostname:  # not the main website
+            cdn_project = hostname.removesuffix(".apache.org")
 
         # If whoami specified, ignore this payload if branch does not match
         whoami = self.yaml.get("whoami")
@@ -80,7 +86,7 @@ class ASFWebsitePublishingFeature(ASFYamlFeature, name="publish", priority=9):
         if deploy_type not in ("website", "blog"):
             raise Exception(f".asf.yaml: Invalid deployment type '{deploy_type}' - must be either 'website' or 'blog'!")
 
-        print(f"Publishing contents at https://{self.repository.hostname}.apache.org/ ...")
+        print(f"Publishing contents at https://{hostname}/ ...")
 
         # If in NO-OP mode, we shouldn't actually try to stage anything.
         if not self.noop("publish"):
@@ -88,7 +94,7 @@ class ASFWebsitePublishingFeature(ASFYamlFeature, name="publish", priority=9):
             try:
                 payload = {
                     "publish": {
-                        "project": self.repository.project,
+                        "project": cdn_project,
                         "subdir": subdir,
                         "source": "https://gitbox.apache.org/repos/asf/%s.git" % self.repository.name,
                         "branch": self.instance.branch,
