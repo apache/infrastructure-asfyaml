@@ -464,6 +464,13 @@ The staging and publish features of the .asf.yaml file in a Git repository manag
 
 <h3 id="primer">Primer</h3>
 
+In the website staging configuration, a profile names the preview destination.
+For example, the `beta` profile stages a branch at
+`yourproject-beta.staged.apache.org`. A null profile uses the default
+`yourproject.staged.apache.org` destination. The `whoami` setting can
+restrict a configuration to the named branch so that copying the file to
+another branch does not update the same destination.
+
 A basic staging and publishing profile could be:
 
 ~~~yaml
