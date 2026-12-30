@@ -25,7 +25,7 @@ import asfyaml.asfyaml
 import asfyaml.dataobjects
 import pytest
 from github import UnknownObjectException
-from asfyaml.feature.github.rulesets import COPILOT_RULESET_NAME, rulesets as configure_rulesets
+from asfyaml.feature.github.rulesets import COPILOT_RULESET_NAME, _convert_to_boolints, rulesets as configure_rulesets
 from helpers import YamlTest
 
 # Set .asf.yaml to debug mode
@@ -979,3 +979,24 @@ def test_rulesets_mixed_raw_and_convenience_keys_raise():
 
     with pytest.raises(Exception, match="Raw ruleset payload cannot mix convenience syntax keys"):
         configure_rulesets(feature)
+
+
+def test_rulesets_convert_native_team_reviewer_id_to_integer():
+    payload = {
+        "required_reviewers": [
+            {
+                "reviewer": {"id": "123456", "type": "Team"},
+                "minimum_approvals": "2",
+                "file_patterns": ["src/**", "!src/tests/**"],
+            }
+        ]
+    }
+    assert _convert_to_boolints(payload) == {
+        "required_reviewers": [
+            {
+                "reviewer": {"id": 123456, "type": "Team"},
+                "minimum_approvals": 2,
+                "file_patterns": ["src/**", "!src/tests/**"],
+            }
+        ]
+    }
