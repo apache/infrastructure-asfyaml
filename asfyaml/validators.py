@@ -18,6 +18,34 @@
 import strictyaml
 import strictyaml.exceptions
 
+from asfyaml.branchglob import BranchGlob, GlobError
+
+
+class BranchPattern(strictyaml.ScalarValidator):
+    """Validates an anchored shell-style glob for matching branch names (see asfyaml.branchglob)"""
+
+    # Branch names on GitHub are at most 255 characters, so a longer pattern can't be useful.
+    # Matching cost is bounded by pattern length times branch length, so this is a sanity cap, not a safety one.
+    MAX_PATTERN_LENGTH = 255
+
+    def validate_scalar(self, chunk):
+        pattern = chunk.contents.strip()
+
+        if not pattern:
+            chunk.expecting_but_found("pattern cannot be empty")
+
+        if len(pattern) > self.MAX_PATTERN_LENGTH:
+            chunk.expecting_but_found(f"pattern too long ({len(pattern)} chars), maximum {self.MAX_PATTERN_LENGTH}")
+
+        try:
+            BranchGlob(pattern)
+        except GlobError as e:
+            chunk.expecting_but_found(f"invalid branch pattern: {e}")
+        return pattern
+
+    def to_yaml(self, data):
+        return str(data)
+
 
 class EmptyValue(strictyaml.ScalarValidator):
     """Legacy YAML null type that supports the tilde null marker not considered proper by strictyaml:
