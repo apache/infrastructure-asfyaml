@@ -900,6 +900,15 @@ github:
   ghp_path:    /docs
 ~~~
 
+To explicitly disable GitHub Pages, set `ghp_enabled` to false and omit
+`ghp_branch`. Removing the branch setting alone leaves existing Pages
+settings unchanged.
+
+~~~yaml
+github:
+  ghp_enabled: false
+~~~
+
 The `ghp_branch` setting can **only** be your default branch (e.g. master, main, ...) or `gh-pages`.
 
 **Note**: This is subject to change as GitHub is relaxing the rules.

@@ -26,6 +26,22 @@ def config_pages(self: ASFGitHubFeature):
     # GitHub pages
     ghp_branch = self.yaml.get("ghp_branch")
     ghp_path = self.yaml.get("ghp_path", "/docs")
+    if self.yaml.get("ghp_enabled") is False:
+        if ghp_branch:
+            raise Exception(".asf.yaml: ghp_branch cannot be set when GitHub Pages is disabled!")
+        if self.noop("pages"):
+            print("Would have disabled GitHub Pages.")
+            return
+        url = f"https://api.github.com/repos/{self.repository.org_id}/{self.repository.name}/pages"
+        token = open(GH_TOKEN_FILE).read().strip()
+        response = requests.delete(
+            url, headers={"Authorization": f"token {token}", "Accept": "application/vnd.github+json"}
+        )
+        if response.status_code != 404:
+            response.raise_for_status()
+        print("GitHub Pages disabled.")
+        return
+
     if ghp_branch:
         if ghp_branch not in (
             self.repository.default_branch,
