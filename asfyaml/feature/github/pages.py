@@ -54,7 +54,7 @@ def config_pages(self: ASFGitHubFeature):
             GHP_URL,
             headers={
                 "Authorization": "token %s" % GHP_TOKEN,
-                "Accept": "application/vnd.github.switcheroo-preview+json",
+                "Accept": "application/vnd.github+json",
             },
         )
 
@@ -65,7 +65,7 @@ def config_pages(self: ASFGitHubFeature):
                     GHP_URL,
                     headers={
                         "Authorization": "token %s" % GHP_TOKEN,
-                        "Accept": "application/vnd.github.switcheroo-preview+json",
+                        "Accept": "application/vnd.github+json",
                     },
                     json={"source": ghps},
                 )
@@ -79,7 +79,7 @@ def config_pages(self: ASFGitHubFeature):
                     GHP_URL,
                     headers={
                         "Authorization": "token %s" % GHP_TOKEN,
-                        "Accept": "application/vnd.github.switcheroo-preview+json",
+                        "Accept": "application/vnd.github+json",
                     },
                     json={
                         "source": ghps,
