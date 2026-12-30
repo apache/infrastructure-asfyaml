@@ -47,6 +47,16 @@ github:
 """,
 )
 
+invalid_github_pages_path = YamlTest(
+    asfyaml.asfyaml.ASFYAMLException,
+    "ghp_path",
+    """
+github:
+    ghp_branch: main
+    ghp_path: /site
+""",
+)
+
 # branch isn't a valid setting
 invalid_github_pages_bad_branch = YamlTest(
     asfyaml.asfyaml.ASFYAMLException,
@@ -65,6 +75,7 @@ def test_basic_yaml(test_repo: asfyaml.dataobjects.Repository):
     tests_to_run = (
         valid_github_pages,
         invalid_github_pages_garbage,
+        invalid_github_pages_path,
         invalid_github_pages_bad_branch,
 
     )
