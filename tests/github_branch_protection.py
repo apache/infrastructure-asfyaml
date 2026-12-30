@@ -163,3 +163,17 @@ def test_branch_protection_non_dict_previous_yaml_treated_as_empty():
 
     assert requester.graphql_calls == []
     assert feature.branches == {}
+
+
+def test_missing_branch_requests_retry():
+    import github
+
+    requester = FakeRequester(refs=[])
+    feature = FakeFeature(yaml={"protected_branches": {"future": {}}}, previous_yaml={}, requester=requester)
+
+    def missing_branch(branch):
+        raise github.GithubException(404, {"message": "Branch not found"}, {})
+
+    feature.ghrepo.get_branch = missing_branch
+    configure_branch_protection(feature)
+    assert feature.retry_required is True

@@ -119,7 +119,8 @@ def branch_protection(self: ASFGitHubFeature):
         try:
             ghbranch = self.ghrepo.get_branch(branch=branch)
         except pygithub.GithubException as e:
-            if e.status == 404:  # No such branch, skip to next rule
+            if e.status == 404:  # No such branch yet; retry on a subsequent push
+                self.retry_required = True
                 protection_changes[branch] = [f"Branch {branch} does not exist, protection could not be configured"]
                 continue
             else:
