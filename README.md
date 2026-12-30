@@ -904,7 +904,7 @@ The `ghp_branch` setting can **only** be your default branch (e.g. master, main,
 
 **Note**: This is subject to change as GitHub is relaxing the rules.
 
-The `ghp_path` setting should **always** be specified. It can be either `/docs` or `/`. If not specified, it will default to `/docs`.
+The optional `ghp_path` setting can be either `/docs` or `/`. If omitted, it defaults to `/docs`.
 
 <h3 id="pull_requests">Pull Request settings</h3>
 
