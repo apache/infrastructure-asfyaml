@@ -69,6 +69,7 @@ def config_pages(self: ASFGitHubFeature):
                     },
                     json={"source": ghps},
                 )
+                rv.raise_for_status()
                 print("GitHub Pages set to branch=%s, path=%s" % (ghp_branch, ghp_path))
             except requests.exceptions.RequestException as e:
                 raise Exception(f"Could not set GitHub Pages configuration for {self.repository.name}: {e}")
@@ -85,6 +86,7 @@ def config_pages(self: ASFGitHubFeature):
                         "source": ghps,
                     },
                 )
+                rv.raise_for_status()
                 print("GitHub Pages updated to %r" % ghps)
                 print(rv.status_code)
                 print(rv.text)
