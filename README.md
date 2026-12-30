@@ -900,6 +900,16 @@ github:
   ghp_path:    /docs
 ~~~
 
+For a site deployed by a GitHub Actions workflow, select the workflow build
+type and omit `ghp_branch` and `ghp_path`:
+
+~~~yaml
+github:
+  ghp_build_type: workflow
+~~~
+
+The repository must also contain a workflow that deploys the Pages artifact.
+
 The `ghp_branch` setting can **only** be your default branch (e.g. master, main, ...) or `gh-pages`.
 
 **Note**: This is subject to change as GitHub is relaxing the rules.

@@ -77,3 +77,23 @@ def test_basic_yaml(test_repo: asfyaml.dataobjects.Repository):
             a.environments_enabled.add("noop")
             a.no_cache = True
             a.run_parts()
+
+def test_workflow_pages_creates_site(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock, mock_open, patch
+
+    import asfyaml.feature.github.pages as pages
+
+    monkeypatch.setattr(pages.requests, "get", Mock(return_value=Mock(status_code=404)))
+    post = Mock()
+    monkeypatch.setattr(pages.requests, "post", post)
+    feature = SimpleNamespace(
+        yaml={"ghp_build_type": "workflow"},
+        repository=SimpleNamespace(org_id="example", name="sandbox"),
+        noop=lambda _: False,
+    )
+    with patch("builtins.open", mock_open(read_data="test-token")):
+        pages.config_pages(feature)
+
+    assert post.call_args.kwargs["json"] == {"build_type": "workflow"}
+    post.return_value.raise_for_status.assert_called_once()

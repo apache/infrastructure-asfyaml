@@ -26,6 +26,26 @@ def config_pages(self: ASFGitHubFeature):
     # GitHub pages
     ghp_branch = self.yaml.get("ghp_branch")
     ghp_path = self.yaml.get("ghp_path", "/docs")
+    if self.yaml.get("ghp_build_type") == "workflow":
+        if ghp_branch:
+            raise Exception(".asf.yaml: ghp_branch cannot be set for workflow-based Pages!")
+        if self.noop("pages"):
+            print("Would have configured GitHub Pages for workflow deployment.")
+            return
+
+        url = f"https://api.github.com/repos/{self.repository.org_id}/{self.repository.name}/pages"
+        token = open(GH_TOKEN_FILE).read().strip()
+        headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github+json"}
+        current = requests.get(url, headers=headers)
+        if current.status_code == 404:
+            response = requests.post(url, headers=headers, json={"build_type": "workflow"})
+        else:
+            current.raise_for_status()
+            response = requests.put(url, headers=headers, json={"build_type": "workflow"})
+        response.raise_for_status()
+        print("GitHub Pages configured for workflow deployment.")
+        return
+
     if ghp_branch:
         if ghp_branch not in (
             self.repository.default_branch,
