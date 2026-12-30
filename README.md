@@ -247,7 +247,7 @@ The remaining fields:
 | --- | --- | --- |
 | `vote_mode` | `email` | No effect. Accepted so that existing files keep working. Votes are held by email unless the committee turns on streamlined voting, on its page in ATR. |
 | `min_hours` | integer | Minimum hours a vote must remain open. |
-| `license_check_mode` | `Both`, `Lightweight` or `RAT` | Which license check(s) to run. |
+| `license_check_mode` | `RAT`, `Lightweight` or `Pre-checked` | How ATR checks license headers in source artifacts. `RAT` is the default. `Pre-checked` skips that check, for projects that check headers before uploading. `LICENSE` and `NOTICE` are always checked. |
 | `source_artifact_paths` | list of globs | Paths identifying source artifacts. |
 | `binary_artifact_paths` | list of globs | Paths identifying binary artifacts. |
 | `source_excludes_lightweight` | list of globs | Paths excluded from the lightweight license check. |

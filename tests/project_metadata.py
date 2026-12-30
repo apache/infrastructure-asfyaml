@@ -945,7 +945,7 @@ project:
         min_hours: 72
         auto_archive_prior_release: true
         require_version_in_filenames: true
-        license_check_mode: RAT
+        license_check_mode: Pre-checked
         binary_artifact_paths:
             - dist/*.jar
         file_tag_mappings:
@@ -964,7 +964,7 @@ project:
     assert policy["min_hours"] == 72  # int, not "72"
     assert policy["auto_archive_prior_release"] is True
     assert policy["require_version_in_filenames"] is True
-    assert policy["license_check_mode"] == "RAT"
+    assert policy["license_check_mode"] == "Pre-checked"
     assert policy["binary_artifact_paths"] == ["dist/*.jar"]
     assert policy["file_tag_mappings"] == {"sources": ["*.tar.gz"]}
 
