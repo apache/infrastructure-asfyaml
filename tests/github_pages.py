@@ -77,3 +77,25 @@ def test_basic_yaml(test_repo: asfyaml.dataobjects.Repository):
             a.environments_enabled.add("noop")
             a.no_cache = True
             a.run_parts()
+
+def test_pages_creation_reports_http_failure(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock, mock_open, patch
+
+    import pytest
+    import requests
+
+    import asfyaml.feature.github.pages as pages
+
+    monkeypatch.setattr(pages.requests, "get", Mock(return_value=Mock(status_code=404)))
+    response = Mock()
+    response.raise_for_status.side_effect = requests.exceptions.HTTPError("422")
+    monkeypatch.setattr(pages.requests, "post", Mock(return_value=response))
+    feature = SimpleNamespace(
+        yaml={"ghp_branch": "main", "ghp_path": "/docs"},
+        repository=SimpleNamespace(default_branch="main", org_id="example", name="sandbox"),
+        noop=lambda _: False,
+    )
+    with patch("builtins.open", mock_open(read_data="test-token")):
+        with pytest.raises(Exception, match="Could not set GitHub Pages configuration"):
+            pages.config_pages(feature)
