@@ -91,6 +91,8 @@ class ASFWebsiteStagingFeature(ASFYamlFeature, name="staging", priority=9):
                 f".asf.yaml: Invalid staging profile, '{profile}'. Must only contain permitted DNS characters (see RFC1035, §2.3.1)"
             )
 
+        # This URL is for the log only. Pubsub derives the destination from
+        # the project, target hostname and profile sent in the payload below.
         wsname = f"https://{self.repository.hostname}.staged.apache.org"
         if profile:
             wsname = f"https://{self.repository.hostname}-{profile}.staged.apache.org"

@@ -134,3 +134,27 @@ def test_basic_yaml(test_repo: asfyaml.dataobjects.Repository):
             )
             a.environments_enabled.add("noop")
             a.run_parts()
+
+
+def test_staging_sends_profile_instead_of_display_url(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    import asfyaml.feature.website_staging as staging
+
+    post = Mock()
+    monkeypatch.setattr(staging.requests, "post", post)
+    feature = SimpleNamespace(
+        yaml={"profile": "beta"},
+        instance=SimpleNamespace(branch="main"),
+        repository=SimpleNamespace(hostname="example", project="example", name="example-site"),
+        committer=SimpleNamespace(username="tester"),
+        noop=lambda _: False,
+    )
+
+    staging.ASFWebsiteStagingFeature.run(feature)
+
+    payload = post.call_args.kwargs["json"]["staging"]
+    assert payload["profile"] == "beta"
+    assert payload["target"] == "example.apache.org"
+    assert "wsname" not in payload
