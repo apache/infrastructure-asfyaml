@@ -76,7 +76,7 @@ def cli():
     if args.token is not None:
         os.environ["GH_TOKEN"] = args.token
 
-    if os.environ.get("GH_TOKEN") is None:
+    if not args.noop and not os.environ.get("GH_TOKEN"):
         raise Exception(
             "no GitHub token has been provided, either add a '--token' argument or set a 'GH_TOKEN' env variable."
         )

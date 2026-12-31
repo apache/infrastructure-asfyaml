@@ -18,6 +18,8 @@
 """Tests for the command line entry points."""
 
 import argparse
+import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -59,3 +61,28 @@ def test_run_parser_normalises_the_branch_argument():
 def test_validate_parser_normalises_the_branch_argument():
     args = cli.validate_parser().parse_args(["--repo", ".", "--branch", "refs/heads/staging"])
     assert args.branch == "refs/heads/staging"
+
+def test_noop_does_not_require_a_github_token(tmp_path, monkeypatch):
+    (tmp_path / ".asf.yaml").write_text("github: {}")
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.setenv("PATH_INFO", "")
+    monkeypatch.setenv("GIT_PROJECT_ROOT", "")
+    monkeypatch.setattr(sys, "argv", ["asfyaml-run", "--repo", str(tmp_path), "--noop"])
+    instance = Mock()
+    monkeypatch.setattr(cli, "ASFYamlInstance", Mock(return_value=instance))
+
+    cli.cli()
+
+    instance.environments_enabled.add.assert_called_once_with("noop")
+    instance.run_parts.assert_called_once_with()
+
+
+def test_production_requires_a_github_token(tmp_path, monkeypatch):
+    (tmp_path / ".asf.yaml").write_text("github: {}")
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.setenv("PATH_INFO", "")
+    monkeypatch.setenv("GIT_PROJECT_ROOT", "")
+    monkeypatch.setattr(sys, "argv", ["asfyaml-run", "--repo", str(tmp_path)])
+
+    with pytest.raises(Exception, match="no GitHub token"):
+        cli.cli()
