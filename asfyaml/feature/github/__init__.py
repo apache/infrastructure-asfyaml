@@ -242,6 +242,8 @@ class ASFGitHubFeature(ASFYamlFeature, name="github"):
             )
             return
 
+        # Directives may request another reconciliation after a partial failure.
+        self.retry_required = False
         # Check if cached yaml exists, compare if changed
         self.previous_yaml = {}
         yaml_filepath = f"{BASE_CACHE_PATH}/ghsettings.{self.repository.name}.yml"
@@ -250,7 +252,10 @@ class ASFGitHubFeature(ASFYamlFeature, name="github"):
                 if os.path.exists(yaml_filepath):
                     self.previous_yaml = yaml.safe_load(open(yaml_filepath).read())
                     self.previous_yaml.pop("refname", "")
-                    if self.previous_yaml == self.yaml:
+                    retry_required = self.previous_yaml.pop("__retry_required__", False)
+                    checked_branches = self.previous_yaml.pop("__branch_protection_checked__", False)
+                    legacy_branch_cache = bool(self.yaml.get("protected_branches")) and not checked_branches
+                    if not retry_required and not legacy_branch_cache and self.previous_yaml == self.yaml:
                         if DEBUG:
                             print("[github] Saw no changes to GitHub settings, skipping this run.")
                         return
@@ -278,7 +283,12 @@ class ASFGitHubFeature(ASFYamlFeature, name="github"):
         # Save cached version of this YAML for next time.
         if os.path.exists(BASE_CACHE_PATH):
             with open(yaml_filepath, "w") as f:
-                f.write(yaml.dump(self.yaml_raw, default_flow_style=False))
+                cached_yaml = dict(self.yaml_raw)
+                if self.yaml.get("protected_branches"):
+                    cached_yaml["__branch_protection_checked__"] = True
+                if self.retry_required:
+                    cached_yaml["__retry_required__"] = True
+                f.write(yaml.dump(cached_yaml, default_flow_style=False))
         else:
             print(f"CACHE Path '{BASE_CACHE_PATH}' does not exist, skip caching")
 

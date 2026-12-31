@@ -105,3 +105,35 @@ def test_basic_yaml(test_repo: asfyaml.dataobjects.Repository):
             a.environments_enabled.add("noop")
             a.no_cache = True
             a.run_parts()
+
+
+def test_pending_reconciliation_retries_then_clears_cache(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import yaml
+    import asfyaml.feature.github as github_feature
+
+    monkeypatch.setattr(github_feature, "BASE_CACHE_PATH", str(tmp_path))
+    monkeypatch.setattr(github_feature.pygithub, "Github", lambda **kwargs: SimpleNamespace(get_repo=lambda _: object()))
+    monkeypatch.setenv("GH_TOKEN", "test-token")
+    feature = object.__new__(github_feature.ASFGitHubFeature)
+    feature.instance = SimpleNamespace(branch="main", no_cache=False)
+    feature.repository = SimpleNamespace(org_id="apache", name="example", default_branch="main")
+    feature.yaml = {"protected_branches": {"future": {}}}
+    feature.yaml_raw = feature.yaml.copy()
+    feature.noop = lambda _: False
+    attempts = []
+
+    def reconcile(current):
+        attempts.append(True)
+        current.retry_required = len(attempts) == 1
+
+    monkeypatch.setattr(github_feature, "_features", [reconcile])
+    cache = tmp_path / "ghsettings.example.yml"
+    # Existing caches predate retry tracking and must be reconciled once.
+    cache.write_text(yaml.safe_dump(feature.yaml_raw))
+    feature.run()
+    assert yaml.safe_load(cache.read_text())["__retry_required__"] is True
+    feature.run()
+    assert "__retry_required__" not in yaml.safe_load(cache.read_text())
+    feature.run()
+    assert len(attempts) == 2
