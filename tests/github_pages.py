@@ -77,3 +77,45 @@ def test_basic_yaml(test_repo: asfyaml.dataobjects.Repository):
             a.environments_enabled.add("noop")
             a.no_cache = True
             a.run_parts()
+
+def test_disable_pages_dry_run(test_repo, monkeypatch):
+    from unittest.mock import Mock
+
+    import asfyaml.feature.github.pages as pages
+
+    delete = Mock()
+    monkeypatch.setattr(pages.requests, "delete", delete)
+    a = asfyaml.asfyaml.ASFYamlInstance(
+        repo=test_repo,
+        committer="humbedooh",
+        config_data="github:\n  ghp_enabled: false\n",
+        branch=asfyaml.dataobjects.DEFAULT_BRANCH,
+    )
+    a.environments_enabled.add("noop")
+    a.no_cache = True
+    a.run_parts()
+    delete.assert_not_called()
+
+
+def test_disable_pages_sends_delete(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock, mock_open, patch
+
+    import asfyaml.feature.github.pages as pages
+
+    response = Mock(status_code=204)
+    delete = Mock(return_value=response)
+    monkeypatch.setattr(pages.requests, "delete", delete)
+    feature = SimpleNamespace(
+        yaml={"ghp_enabled": False},
+        repository=SimpleNamespace(org_id="example", name="sandbox"),
+        noop=lambda _: False,
+    )
+    with patch("builtins.open", mock_open(read_data="test-token")):
+        pages.config_pages(feature)
+
+    delete.assert_called_once_with(
+        "https://api.github.com/repos/example/sandbox/pages",
+        headers={"Authorization": "token test-token", "Accept": "application/vnd.github+json"},
+    )
+    response.raise_for_status.assert_called_once()
