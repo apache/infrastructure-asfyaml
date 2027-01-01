@@ -64,13 +64,14 @@ def oidc_subject(self: ASFGitHubFeature):
     oidc = self.yaml.get("oidc_subject")
 
     previous_yaml = self.previous_yaml if isinstance(self.previous_yaml, dict) else {}
-    was_previously_configured = "oidc_subject" in previous_yaml
+    had_custom_template = "include_claim_keys" in (previous_yaml.get("oidc_subject") or {})
 
     if oidc is not None:
         use_immutable_subject = oidc.get("use_immutable_subject")
         include_claim_keys = oidc.get("include_claim_keys")
-    elif was_previously_configured:
-        # The section was removed; go back to GitHub's default claim template.
+    elif had_custom_template:
+        # The section was removed; go back to GitHub's default claim template. Without a custom template
+        # there is nothing to undo, and a refused call would fail this feature on every later push.
         use_immutable_subject = None
         include_claim_keys = None
     else:

@@ -196,6 +196,12 @@ def test_removed_section_restores_default_template_only():
     assert requester.calls == [{"method": "PUT", "url": OIDC_URL, "input": {"use_default": True}}]
 
 
+def test_removed_section_without_custom_template_is_noop():
+    requester = run({"description": "unrelated"}, {"oidc_subject": {"use_immutable_subject": True}}, status=403)
+
+    assert requester.calls == []
+
+
 def test_no_section_is_noop():
     requester = run({"description": "unrelated"})
 
